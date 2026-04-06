@@ -1,0 +1,22 @@
+{
+  "name": "雅思词汇深度精讲",
+  "short_name": "雅思精讲",
+  "description": "资深英语老师陪伴式雅思词汇学习",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDFCF8",
+  "theme_color": "#4A5D4E",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/ielts-icon-192/192/192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://picsum.photos/seed/ielts-icon-512/512/512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
