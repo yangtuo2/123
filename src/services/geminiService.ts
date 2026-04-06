@@ -1,15 +1,12 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const getApiKey = () => {
+const getAI = () => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    console.warn("GEMINI_API_KEY is missing. Please check your environment variables.");
-    return "MISSING_KEY";
+    throw new Error("GEMINI_API_KEY is missing. Please check your environment variables.");
   }
-  return key;
+  return new GoogleGenAI({ apiKey: key });
 };
-
-const ai = new GoogleGenAI({ apiKey: getApiKey() });
 
 export interface WordAnalysis {
   word: string;
@@ -36,6 +33,7 @@ export interface LessonResponse {
 }
 
 export async function generateLesson(words: string[]): Promise<LessonResponse> {
+  const ai = getAI();
   const prompt = `You are a senior English teacher. Analyze these ${words.length} words for a 25-year-old Chinese student preparing for IELTS. 
   Words: ${words.join(", ")}.
   
@@ -106,6 +104,7 @@ export async function generateLesson(words: string[]): Promise<LessonResponse> {
 }
 
 export async function translateWord(word: string): Promise<string> {
+  const ai = getAI();
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
@@ -122,6 +121,7 @@ export async function translateWord(word: string): Promise<string> {
 }
 
 export async function analyzeSingleWord(word: string): Promise<WordAnalysis> {
+  const ai = getAI();
   const prompt = `Analyze this word for a 25-year-old Chinese student preparing for IELTS. 
   Word: ${word}.
   
