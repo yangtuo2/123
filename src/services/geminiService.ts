@@ -1,11 +1,15 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import OpenAI from "openai";
 
 const getAI = () => {
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.DEEPSEEK_API_KEY;
   if (!key) {
-    throw new Error("GEMINI_API_KEY is missing. Please check your environment variables.");
+    throw new Error("DEEPSEEK_API_KEY is missing. Please check your environment variables.");
   }
-  return new GoogleGenAI({ apiKey: key });
+  return new OpenAI({
+    apiKey: key,
+    baseURL: "https://api.deepseek.com",
+    dangerouslyAllowBrowser: true
+  });
 };
 
 export interface WordAnalysis {
@@ -47,73 +51,54 @@ export async function generateLesson(words: string[]): Promise<LessonResponse> {
   Then, write a short story (about 150 words) in English incorporating ALL provided words.
   Finally, provide 3 "Teacher's Tips" in Chinese.
   
-  Output MUST be in JSON format.`;
-
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          analyses: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                word: { type: Type.STRING },
-                phonetic: { type: Type.STRING },
-                meaning: { type: Type.STRING },
-                etymology: {
-                  type: Type.OBJECT,
-                  properties: {
-                    origin: { type: Type.STRING },
-                    evolution: { type: Type.STRING },
-                    story: { type: Type.STRING }
-                  }
-                },
-                wordFamily: {
-                  type: Type.OBJECT,
-                  properties: {
-                    noun: { type: Type.STRING },
-                    verb: { type: Type.STRING },
-                    adj: { type: Type.STRING },
-                    adv: { type: Type.STRING }
-                  }
-                },
-                example: { type: Type.STRING }
-              }
-            }
-          },
-          story: { type: Type.STRING },
-          teacherTips: { type: Type.STRING }
-        }
+  Output MUST be in JSON format. The JSON should have the following structure:
+  {
+    "analyses": [
+      {
+        "word": "string",
+        "phonetic": "string",
+        "meaning": "string",
+        "etymology": { "origin": "string", "evolution": "string", "story": "string" },
+        "wordFamily": { "noun": "string", "verb": "string", "adj": "string", "adv": "string" },
+        "example": "string"
       }
-    }
-  });
+    ],
+    "story": "string",
+    "teacherTips": "string"
+  }`;
 
   try {
-    const text = response.text || "{}";
-    const cleanJson = text.replace(/```json\n?/, "").replace(/\n?```/, "").trim();
-    return JSON.parse(cleanJson);
-  } catch (e) {
-    console.error("Failed to parse AI response as JSON:", response.text);
-    throw new Error("AI 返回的数据解析失败，请重试。");
+    const response = await ai.chat.completions.create({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: "You are a helpful assistant that outputs JSON." },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" }
+    });
+
+    const content = response.choices[0].message.content || "{}";
+    return JSON.parse(content);
+  } catch (e: any) {
+    console.error("DeepSeek API Error:", e);
+    throw new Error(e.message || "DeepSeek API 调用失败，请检查 API Key 或网络。");
   }
 }
 
 export async function translateWord(word: string): Promise<string> {
   const ai = getAI();
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: `Translate the English word "${word}" to Chinese. 
-      Provide the part of speech (e.g., n., v., adj.) followed by the most common concise meaning. 
-      Example: "n. 苹果" or "adj. 漂亮的".
-      DO NOT include Pinyin.`,
+    const response = await ai.chat.completions.create({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: "You are a professional translator." },
+        { role: "user", content: `Translate the English word "${word}" to Chinese. 
+        Provide the part of speech (e.g., n., v., adj.) followed by the most common concise meaning. 
+        Example: "n. 苹果" or "adj. 漂亮的".
+        DO NOT include Pinyin.` }
+      ]
     });
-    return response.text.trim();
+    return response.choices[0].message.content?.trim() || "翻译失败";
   } catch (e) {
     console.error("Failed to translate word:", word, e);
     return "翻译失败";
@@ -132,49 +117,31 @@ export async function analyzeSingleWord(word: string): Promise<WordAnalysis> {
   4. Word Family (Noun, Verb, Adj, Adv forms if applicable).
   5. An IELTS-style example sentence.
   
-  Output MUST be in JSON format.`;
-
-  const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          word: { type: Type.STRING },
-          phonetic: { type: Type.STRING },
-          meaning: { type: Type.STRING },
-          etymology: {
-            type: Type.OBJECT,
-            properties: {
-              origin: { type: Type.STRING },
-              evolution: { type: Type.STRING },
-              story: { type: Type.STRING }
-            }
-          },
-          wordFamily: {
-            type: Type.OBJECT,
-            properties: {
-              noun: { type: Type.STRING },
-              verb: { type: Type.STRING },
-              adj: { type: Type.STRING },
-              adv: { type: Type.STRING }
-            }
-          },
-          example: { type: Type.STRING }
-        }
-      }
-    }
-  });
+  Output MUST be in JSON format. The JSON should have the following structure:
+  {
+    "word": "string",
+    "phonetic": "string",
+    "meaning": "string",
+    "etymology": { "origin": "string", "evolution": "string", "story": "string" },
+    "wordFamily": { "noun": "string", "verb": "string", "adj": "string", "adv": "string" },
+    "example": "string"
+  }`;
 
   try {
-    const text = response.text || "{}";
-    const cleanJson = text.replace(/```json\n?/, "").replace(/\n?```/, "").trim();
-    return JSON.parse(cleanJson);
-  } catch (e) {
-    console.error("Failed to parse AI response as JSON:", response.text);
-    throw new Error("AI 返回的数据解析失败，请重试。");
+    const response = await ai.chat.completions.create({
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: "You are a helpful assistant that outputs JSON." },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" }
+    });
+
+    const content = response.choices[0].message.content || "{}";
+    return JSON.parse(content);
+  } catch (e: any) {
+    console.error("DeepSeek API Error:", e);
+    throw new Error(e.message || "DeepSeek API 调用失败，请检查 API Key 或网络。");
   }
 }
 
