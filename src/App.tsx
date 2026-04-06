@@ -18,6 +18,11 @@ const App: React.FC = () => {
   const [dueWords, setDueWords] = useState<WordRecord[]>([]);
   const [masteredWords, setMasteredWords] = useState<WordRecord[]>([]);
   const [allWords, setAllWords] = useState<WordRecord[]>([]);
+  const [apiKey, setApiKey] = useState<string>(localStorage.getItem('DEEPSEEK_API_KEY') || '');
+
+  useEffect(() => {
+    localStorage.setItem('DEEPSEEK_API_KEY', apiKey);
+  }, [apiKey]);
 
   useEffect(() => {
     generateRandomWord();
@@ -219,6 +224,23 @@ const App: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="bg-white border border-[#E5E1D8] rounded-2xl p-8 shadow-sm"
       >
+        <div className="mb-8 p-4 bg-[#F9F8F4] border border-[#E5E1D8] rounded-xl">
+          <h2 className="text-sm font-bold mb-2 flex items-center gap-2 text-[#4A5D4E]">
+            <PenTool className="w-4 h-4" />
+            设置 DeepSeek API Key
+          </h2>
+          <input
+            type="password"
+            className="w-full p-3 bg-white border border-[#E5E1D8] rounded-lg focus:ring-2 focus:ring-[#4A5D4E] focus:border-transparent outline-none transition-all font-mono text-sm"
+            placeholder="在此输入您的 DeepSeek API Key..."
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+          />
+          <p className="mt-2 text-[10px] text-[#9A9A9A]">
+            * 您的 API Key 将仅保存在本地浏览器缓存中，不会上传到我们的服务器。
+          </p>
+        </div>
+
         <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-[#4A5D4E]" />
           输入今日背诵的单词

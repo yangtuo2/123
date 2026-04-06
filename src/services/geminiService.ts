@@ -1,9 +1,13 @@
 import OpenAI from "openai";
 
 const getAI = () => {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) {
-    throw new Error("DEEPSEEK_API_KEY is missing. Please check your environment variables.");
+  // Try to get key from localStorage first, then from process.env
+  const userKey = localStorage.getItem("DEEPSEEK_API_KEY");
+  const envKey = process.env.DEEPSEEK_API_KEY;
+  const key = userKey || envKey;
+
+  if (!key || key === "MY_DEEPSEEK_API_KEY") {
+    throw new Error("请在首页设置您的 DeepSeek API Key 以开始学习。");
   }
   return new OpenAI({
     apiKey: key,
